@@ -112,12 +112,23 @@ class Graph:
 
 
 class User:
-    def __init__(self, user_id, name, specialties, connection_ids, workplace):
+    def __init__(self, user_id, name, specialties, universityLocation, connection_ids, workplace, field):
         self.user_id = user_id
         self.name = name
         self.specialties = set(specialties)
+        self.universityLocation = universityLocation
         self.connection_ids = set(connection_ids)
         self.workplace = workplace
+        self.field = field
+
+    def get_specialties(self):
+        return self.specialties
+
+    def get_connections(self):
+        return self.connection_ids
+
+    def get_workplace(self):
+        return self.workplace
 
 
 class SocialNetwork:
@@ -144,33 +155,76 @@ class SocialNetwork:
             if other_user_id != user_id and other_user_id not in user.connection_ids:
                 other_user = self.users[other_user_id]
                 common_specialties = len(user.specialties.intersection(other_user.specialties))
-                suggested_users.append((other_user.name, other_user.user_id, distance, common_specialties, other_user.workplace))
+                if self.graph.getEdge(user_id, other_user_id) is None:
+                    suggested_users.append((other_user.name, other_user.user_id, distance, common_specialties,
+                                            other_user.workplace, other_user.field, other_user.universityLocation))
 
-        suggested_users.sort(key=lambda x: (x[2], -x[3], x[4]))
+        suggested_users.sort(key=lambda x: (x[4], x[3], x[2], x[6] != user.universityLocation, x[5] != user.field))
 
         return suggested_users[:max_suggestions]
 
 
-network = SocialNetwork()
-def get_user_input():
-    user_data_input = input("Enter Your Input : ")
+class InputHandler:
+    @staticmethod
+    def get_user_input():
+        user_data_input = input("Enter Your Input : ")
 
-    try:
-        users_data = json.loads(user_data_input)
-    except json.JSONDecodeError:
-        print("Invalid  JSON Format.")
+        try:
+            users_data = json.loads(user_data_input)
+        except json.JSONDecodeError:
+            print("Invalid  JSON Format.")
+            return
+
+        return users_data
+
+
+class OutputHandler:
+    @staticmethod
+    def display_suggestions(user_id, suggestions):
+        print(f"Sugegestions for ID({user_id}):")
+        for i, (name, user_id, _, _, workplace, field, university_location) in enumerate(suggestions, 1):
+            print(f"{i} - {name} , workplace: {workplace}, field: {field}, university: {university_location}, {user_id}")
+
+
+class NetworkManager:
+    def __init__(self):
+        self.network = SocialNetwork()
+
+    def setup_network(self, user_data):
+        for user_data_item in user_data:
+            user = User(user_data_item["id"], user_data_item["name"], user_data_item["specialties"], user_data_item.get("universityLocation", ""), user_data_item["connectionId"], user_data_item.get("workplace", ""), user_data_item.get("field",""))
+            self.network.add_user(user)
+
+    def get_suggestions(self, user_id):
+        return self.network.suggest_connections(user_id, max_suggestions=20)
+
+
+def main():
+    user_data = InputHandler.get_user_input()
+    if not user_data:
         return
 
-    for user_data in users_data:
-        user = User(user_data["id"], user_data["name"], user_data["specialties"], user_data["connectionId"], user_data.get("workplace", ""))
-        network.add_user(user)
+    network_manager = NetworkManager()
+    network_manager.setup_network(user_data)
+    while True:
+        print("\nWhat would you like to do? ")
+        print("1. Give suggestions")
+        print("2. Exit")
+
+        choice = input("Enter your choice: ")
+
+        if choice == "1":
+            user_id_to_suggest = input("What's your ID? ")
+            suggestions = network_manager.get_suggestions(user_id_to_suggest)
+            OutputHandler.display_suggestions(user_id_to_suggest, suggestions)
+
+        elif choice == "2":
+            print("Exiting program.")
+            break
+
+        else:
+            print("Invalid choice. Please try again.")
 
 
-get_user_input()
-user_id_to_suggest = input("Whats Your ID ? ")
-suggestions = network.suggest_connections(user_id_to_suggest, max_suggestions=20)
-print(f"Sugegestions for ID({user_id_to_suggest}):")
-i = 1
-for name, user_id, x, x, workplace in suggestions:
-    print(f"{i}-{name} ,workplace : {workplace}, {user_id}")
-    i += 1
+if __name__ == "__main__":
+    main()
