@@ -206,10 +206,14 @@ def main():
 
     network_manager = NetworkManager()
     network_manager.setup_network(user_data)
+
     while True:
         print("\nWhat would you like to do? ")
         print("1. Give suggestions")
-        print("2. Exit")
+        print("2. Add a new user")
+        print("3. Get information about a user")
+        print("4. Update user information")
+        print("5. Exit")
 
         choice = input("Enter your choice: ")
 
@@ -219,6 +223,66 @@ def main():
             OutputHandler.display_suggestions(user_id_to_suggest, suggestions)
 
         elif choice == "2":
+            user_id = input("Enter the new user's ID: ")
+            if user_id not in network_manager.network.users:
+                name = input("Enter the new user's name: ")
+                specialties = input("Enter the new user's specialties (comma-separated): ").split(',')
+                connection_ids = input("Enter the new user's connection IDs (comma-separated): ").split(',')
+                workplace = input("Enter the new user's workplace: ")
+                field = input("Enter the new user's field: ")
+                university_location = input("Enter the new user's university location: ")
+                new_user = User(user_id, name, specialties,university_location, connection_ids, workplace, field)
+                network_manager.network.add_user(new_user)
+                print(f"User {name} has been added successfully!")
+            else:
+                print(f"User {user_id} already exists!")
+
+        elif choice == "3":
+            user_id_to_info = input("Enter the user ID to get information: ")
+            if user_id_to_info in network_manager.network.users:
+                user = network_manager.network.users[user_id_to_info]
+                print(f"User ID: {user.user_id}")
+                print(f"Name: {user.name}")
+                print(f"Specialties: {', '.join(user.specialties)}")
+                print(f"Workplace: {user.workplace}")
+                print(f"Field: {user.field}")
+                print(f"University Location: {user.universityLocation}")
+                print(f"Connection IDs: {', '.join(user.connection_ids)}")
+            else:
+                print("User not found!")
+
+        elif choice == "4":
+            user_id_to_update = input("Enter the user ID to update: ")
+            if user_id_to_update in network_manager.network.users:
+                user = network_manager.network.users[user_id_to_update]
+                print(f"Current Information for {user.name}:")
+                print(f"Name: {user.name}")
+                print(f"Specialties: {', '.join(user.specialties)}")
+                print(f"Workplace: {user.workplace}")
+                print(f"Field: {user.field}")
+                print(f"University Location: {user.universityLocation}")
+                name = input(f"Enter new name (current: {user.name}): ")
+                specialties = input(f"Enter new specialties (current: {', '.join(user.specialties)}): ").split(',')
+                workplace = input(f"Enter new workplace (current: {user.workplace}): ")
+                field = input(f"Enter new field (current: {user.field}): ")
+                university_location = input(f"Enter new university location (current: {user.universityLocation}): ")
+
+                if name:
+                    user.name = name
+                if specialties:
+                    user.specialties = set(specialties)
+                if workplace:
+                    user.workplace = workplace
+                if field:
+                    user.field = field
+                if university_location:
+                    user.universityLocation = university_location
+
+                print(f"User {user.name}'s information has been updated successfully!")
+            else:
+                print("User not found!")
+
+        elif choice == "5":
             print("Exiting program.")
             break
 
