@@ -13,3 +13,31 @@ class DataManager:
         self.data = {}
         self.b_tree = BTree(t=B_TREE_ORDER)
         self.load_data()
+
+    # Define load_data function
+    def load_data(self):  # Read data from JSON and transmit to B-Tree
+        print(f"Loading data from file: {self.file_path}")
+
+        try:  # If can open file
+            with open(self.file_path, 'r', encoding='utf-8') as f:
+                data_list = json.load(f)
+        except json.JSONDecodeError as e:  # If cannot parse JSON
+            print("Failed to decode JSON:", e)
+            return
+        except FileNotFoundError as e:  # If file not found
+            print("File not found:", e)
+            return
+
+        # Add every ID to B-Tree
+        for record in data_list:
+            key = int(record['id'])
+            self.data[key] = record
+            self.b_tree.insert(key, key)
+        print("Data loaded and B-Tree index created.")
+
+    # Save data back to JSON file
+    def save_data(self):
+        with open(self.file_path, 'w', encoding='utf-8') as f:
+            data_list = list(self.data.values())
+            json.dump(data_list, f, ensure_ascii=False, indent=4)
+        print("Changes saved to file.")
