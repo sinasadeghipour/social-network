@@ -1,0 +1,176 @@
+import json
+from collections import deque
+
+class Vertex:
+    def __init__(self, element):
+        self.element = element
+
+    def __repr__(self):
+        return f"Vertex({self.element})"
+
+
+class Edge:
+    def __init__(self, u, v, element):
+        self.u = u
+        self.v = v
+        self.element = element
+
+    def __repr__(self):
+        return f"Edge({self.u}, {self.v}, {self.element})"
+
+
+class Graph:
+    def __init__(self):
+        self.vertices = []
+        self.edges = []
+        self.adj_list = {}
+
+    def numVertices(self):
+        return len(self.vertices)
+
+    def vertices(self):
+        return self.vertices
+
+    def numEdges(self):
+        return len(self.edges)
+
+    def edges(self):
+        return self.edges
+
+    def getEdge(self, u, v):
+        for edge in self.edges:
+            if (edge.u == u and edge.v == v) or (edge.u == v and edge.v == u):
+                return edge
+        return None
+
+    def endVertices(self, e):
+        return (e.u, e.v)
+
+    def opposite(self, v, e):
+        if v == e.u:
+            return e.v
+        elif v == e.v:
+            return e.u
+        return None
+
+    def outDegree(self, v):
+        count = 0
+        for edge in self.edges:
+            if edge.u == v:
+                count += 1
+        return count
+
+    def inDegree(self, v):
+        count = 0
+        for edge in self.edges:
+            if edge.v == v:
+                count += 1
+        return count
+
+    def outgoingEdges(self, v):
+        return [edge for edge in self.edges if edge.u == v]
+
+    def incomingEdges(self, v):
+        return [edge for edge in self.edges if edge.v == v]
+
+    def insertVertex(self, x):
+        new_vertex = Vertex(x)
+        self.vertices.append(new_vertex)
+        self.adj_list[x] = []
+        return new_vertex
+
+    def insertEdge(self, u, v, x):
+        new_edge = Edge(u, v, x)
+        self.edges.append(new_edge)
+        self.adj_list[u].append(v)
+        self.adj_list[v].append(u)
+        return new_edge
+
+    def removeVertex(self, v):
+        self.vertices.remove(v)
+        self.adj_list.pop(v)
+        self.edges = [edge for edge in self.edges if edge.u != v and edge.v != v]
+
+    def removeEdge(self, e):
+        self.edges.remove(e)
+        self.adj_list[e.u].remove(e.v)
+        self.adj_list[e.v].remove(e.u)
+
+    def bfs(self, start):
+        distances = {vertex: float('inf') for vertex in self.adj_list}
+        distances[start] = 0
+        queue = deque([start])
+
+        while queue:
+            current = queue.popleft()
+            for neighbor in self.adj_list[current]:
+                if distances[neighbor] == float('inf'):
+                    distances[neighbor] = distances[current] + 1
+                    queue.append(neighbor)
+
+        return distances
+
+
+class User:
+    def __init__(self, user_id, name, specialties, connection_ids, workplace):
+        self.user_id = user_id
+        self.name = name
+        self.specialties = set(specialties)
+        self.connection_ids = set(connection_ids)
+        self.workplace = workplace
+
+
+class SocialNetwork:
+    def __init__(self):
+        self.graph = Graph()
+        self.users = {}
+
+    def add_user(self, user):
+        vertex = self.graph.insertVertex(user.user_id)
+        self.users[user.user_id] = user
+        for connection_id in user.connection_ids:
+            if connection_id in self.users:
+                self.graph.insertEdge(user.user_id, connection_id, "connected")
+
+    def suggest_connections(self, user_id, max_suggestions=20):
+        if user_id not in self.users:
+            return []
+
+        user = self.users[user_id]
+        distances = self.graph.bfs(user_id)
+
+        suggested_users = []
+        for other_user_id, distance in distances.items():
+            if other_user_id != user_id and other_user_id not in user.connection_ids:
+                other_user = self.users[other_user_id]
+                common_specialties = len(user.specialties.intersection(other_user.specialties))
+                suggested_users.append((other_user.name, other_user.user_id, distance, common_specialties, other_user.workplace))
+
+        suggested_users.sort(key=lambda x: (x[2], -x[3], x[4]))
+
+        return suggested_users[:max_suggestions]
+
+
+network = SocialNetwork()
+def get_user_input():
+    user_data_input = input("Enter Your Input : ")
+
+    try:
+        users_data = json.loads(user_data_input)
+    except json.JSONDecodeError:
+        print("Invalid  JSON Format.")
+        return
+
+    for user_data in users_data:
+        user = User(user_data["id"], user_data["name"], user_data["specialties"], user_data["connectionId"], user_data.get("workplace", ""))
+        network.add_user(user)
+
+
+get_user_input()
+user_id_to_suggest = input("Whats Your ID ? ")
+suggestions = network.suggest_connections(user_id_to_suggest, max_suggestions=20)
+print(f"Sugegestions for ID({user_id_to_suggest}):")
+i = 1
+for name, user_id, x, x, workplace in suggestions:
+    print(f"{i}-{name} ,workplace : {workplace}, {user_id}")
+    i += 1
