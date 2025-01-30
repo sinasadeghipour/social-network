@@ -37,10 +37,14 @@ class DataManager:
 
     # Save data back to JSON file
     def save_data(self):
-        with open(self.file_path, 'w', encoding='utf-8') as f:
-            data_list = list(self.data.values())
-            json.dump(data_list, f, ensure_ascii=False, indent=4)
-        print("Changes saved to file.")
+        try:
+            print("Saving data to file...")
+            with open(self.file_path, 'w', encoding='utf-8') as f:
+                data_list = list(self.data.values())
+                json.dump(data_list, f, ensure_ascii=False, indent=4)
+            print("Changes saved to file.")
+        except Exception as e:
+            print("An error occurred while saving data:", e)
 
     # Define read_record function
     def read_record(self, record_id):
@@ -82,9 +86,14 @@ class DataManager:
         print(f"Record with ID {key} added.")
         self.save_data()
 
+    # Rest of the methods remain unchanged...
+
+
     # Define sort_data function
     def sort_data(self, attribute, ascending=True):  # Based on attribute, order data
         valid_data = [record for record in self.data.values()]
+        # if attribute == 'id':
+        #     sorted_data = sorted(valid_data, key=lambda x: x['id'], reverse=not ascending)
         if attribute == 'name':
             sorted_data = sorted(valid_data, key=lambda x: x['name'], reverse=not ascending)
         elif attribute == 'dateOfBirth':
