@@ -1,0 +1,84 @@
+# Define B-Tree class
+class BTree:
+
+    # Define constructor
+    def __init__(self, t):
+        self.root = BTreeNode(leaf=True)
+        self.t = t  # Number of minimum degree
+
+    # Define search function
+    def search(self, k, node=None):
+        node = self.root if node is None else node
+        idx = node.find_key(k)
+        if idx < len(node.keys) and node.keys[idx] == k:
+            return node.pointers[idx]
+        elif node.leaf:
+            return None
+        else:
+            return self.search(k, node.children[idx])
+
+    # Define insert function
+    def insert(self, k, pointer):
+        root = self.root
+        if len(root.keys) == (2 * self.t) - 1:
+            temp = BTreeNode()
+            self.root = temp
+            temp.leaf = False
+            temp.children.append(root)
+            self.split_child(temp, 0)
+            self.insert_non_full(temp, k, pointer)
+        else:
+            self.insert_non_full(root, k, pointer)
+
+    # Define insert_non_full function
+    def insert_non_full(self, node, k, pointer):
+        i = len(node.keys) - 1
+        if node.leaf:
+            # Find the position to insert
+            while i >= 0 and node.keys[i] > k:
+                i -= 1
+            node.keys.insert(i + 1, k)
+            node.pointers.insert(i + 1, pointer)
+        else:
+            while i >= 0 and node.keys[i] > k:
+                i -= 1
+            i += 1
+            if len(node.children[i].keys) == (2 * self.t) - 1:
+                self.split_child(node, i)
+                if node.keys[i] < k:
+                    i += 1
+            self.insert_non_full(node.children[i], k, pointer)
+
+    # Define split_child function
+    def split_child(self, parent, i):
+        t = self.t
+        y = parent.children[i]
+        z = BTreeNode(leaf=y.leaf)
+        z.keys = y.keys[t:]
+        z.pointers = y.pointers[t:]
+
+        if not y.leaf:
+            z.children = y.children[t:]
+            y.children = y.children[:t]
+
+        y.keys = y.keys[:t - 1]
+        y.pointers = y.pointers[:t - 1]
+
+        parent.children.insert(i + 1, z)
+        parent.keys.insert(i, y.keys.pop())
+        parent.pointers.insert(i, y.pointers.pop())
+        
+    # Define delete function
+    def delete(self, k):
+        if not self.root:
+            print("The tree is empty")
+            return
+
+        self.root.delete(k, self.t)
+
+        # If the root node has no keys, update the root
+        if len(self.root.keys) == 0:
+            if self.root.leaf:
+                self.root = None
+            else:
+                self.root = self.root.children[0]
