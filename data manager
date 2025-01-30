@@ -1,0 +1,15 @@
+import json  # For use with JSON files
+from datetime import datetime  # Related to compute date
+from btree import BTree  # Import BTree class
+
+B_TREE_ORDER = 4  # Adjust 4 is better
+
+# Define DataManager class
+class DataManager:
+
+    # Define constructor
+    def __init__(self, file_path):
+        self.file_path = file_path
+        self.data = {}
+        self.b_tree = BTree(t=B_TREE_ORDER)
+        self.load_data()
