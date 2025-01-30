@@ -1,6 +1,7 @@
 import json
 from collections import deque
 
+
 class Vertex:
     def __init__(self, element):
         self.element = element
@@ -153,23 +154,65 @@ class SocialNetwork:
             if connection_id in self.users:
                 self.graph.insertEdge(user.user_id, connection_id, "connected")
 
-    def suggest_connections(self, user_id, max_suggestions=20):
+    def suggest_connections(self, user_id, max_suggestions=20, weights=None, show_score_details=False):
         if user_id not in self.users:
             return []
 
         user = self.users[user_id]
         distances = self.graph.bfs(user_id)
 
+        if weights is None:
+            weights = {
+                'specialties': 5,
+                'workplace': 3,
+                'university': 2,
+                'distance': 10
+            }
+
         suggested_users = []
         for other_user_id, distance in distances.items():
             if other_user_id != user_id and other_user_id not in user.connection_ids:
                 other_user = self.users[other_user_id]
                 common_specialties = len(user.specialties.intersection(other_user.specialties))
-                if self.graph.getEdge(user_id, other_user_id) is None:
-                    suggested_users.append((other_user.name, other_user.user_id, distance, common_specialties,
-                                            other_user.workplace, other_user.field, other_user.universityLocation))
 
-        suggested_users.sort(key=lambda x: (x[4], x[3], x[2], x[6] != user.universityLocation, x[5] != user.field))
+                score = 0
+                score_details = []
+
+                specialty_score = common_specialties * weights['specialties']
+                score += specialty_score
+                score_details.append(
+                    f"Specialties match score: {common_specialties} * {weights['specialties']} = {specialty_score}")
+
+                if user.workplace == other_user.workplace:
+                    workplace_score = weights['workplace']
+                    score += workplace_score
+                    score_details.append(f"Workplace match score: {weights['workplace']}")
+
+                if user.universityLocation == other_user.universityLocation:
+                    university_score = weights['university']
+                    score += university_score
+                    score_details.append(f"University match score: {weights['university']}")
+
+                max_distance = max(distances.values())
+                distance_score = (max_distance - distance) * weights['distance']
+                score += distance_score
+                score_details.append(
+                    f"Distance score: ({max_distance} - {distance}) * {weights['distance']} = {distance_score}")
+
+                if self.graph.getEdge(user_id, other_user_id) is None:
+                    suggested_users.append((
+                        other_user.name,
+                        other_user.user_id,
+                        distance,
+                        common_specialties,
+                        other_user.workplace,
+                        other_user.field,
+                        other_user.universityLocation,
+                        score,
+                        score_details if show_score_details else None
+                    ))
+
+        suggested_users.sort(key=lambda x: x[7], reverse=True)
 
         return suggested_users[:max_suggestions]
 
@@ -192,8 +235,16 @@ class OutputHandler:
     @staticmethod
     def display_suggestions(user_id, suggestions):
         print(f"Sugegestions for ID({user_id}):")
-        for i, (name, user_id, _, _, workplace, field, university_location) in enumerate(suggestions, 1):
-            print(f"{i} - {name} , workplace: {workplace}, field: {field}, university: {university_location}, {user_id}")
+        for i, (name, user_id, _, _, workplace, field, university_location, score, score_details) in enumerate(
+                suggestions, 1):
+            print(
+                f"{i} - {name} , workplace: {workplace}, field: {field}, university: {university_location}, {user_id}, score: {score}")
+            if score_details:
+                print("               **         ")
+                print("        Score breakdown: ")
+                for detail in score_details:
+                    print(f"         - {detail}")
+                print("               **         ")
 
 
 class NetworkManager:
@@ -202,17 +253,22 @@ class NetworkManager:
 
     def setup_network(self, user_data):
         for user_data_item in user_data:
-            user = User(user_data_item["id"], user_data_item["name"], user_data_item["specialties"], user_data_item.get("universityLocation", ""), user_data_item["connectionId"], user_data_item.get("workplace", ""), user_data_item.get("field",""))
+            user = User(user_data_item["id"], user_data_item["name"], user_data_item["specialties"],
+                        user_data_item.get("universityLocation", ""), user_data_item["connectionId"],
+                        user_data_item.get("workplace", ""), user_data_item.get("field", ""))
             self.network.add_user(user)
 
-    def get_suggestions(self, user_id):
-        return self.network.suggest_connections(user_id, max_suggestions=20)
+    def get_suggestions(self, user_id, weights=None, show_score_details=False):
+        return self.network.suggest_connections(user_id, max_suggestions=20, weights=weights,
+                                                show_score_details=show_score_details)
 
     def get_top_users(self):
-        return self.network.graph.top_vertices_by_degree()
+        top_users = self.network.graph.top_vertices_by_degree(top_n=10)
+        return top_users
 
     def get_bottom_users(self):
-        return self.network.graph.bottom_vertices_by_degree()
+        bottom_users = self.network.graph.bottom_vertices_by_degree(bottom_n=10)
+        return bottom_users
 
 
 def main():
@@ -233,11 +289,29 @@ def main():
         print("6. 10 user with less value")
         print("7. Exit")
 
-        choice = input("Enter your choice: ")
+        choice = input("Enter your choice (1/2/3/4/5/6/7/8): ")
 
         if choice == "1":
             user_id_to_suggest = input("What's your ID? ")
-            suggestions = network_manager.get_suggestions(user_id_to_suggest)
+
+            print("Enter weights for each factor:")
+            specialties_weight = int(input("Weight for common specialties (default 4): ") or 4)
+            workplace_weight = int(input("Weight for workplace similarity (default 3): ") or 3)
+            university_weight = int(input("Weight for university similarity (default 2): ") or 2)
+            field_weight = int(input("Weight for field similarity (default 1): ") or 1)
+            distance_weight = int(input("Weight for distance (default 5): ") or 5)
+
+            weights = {
+                'specialties': specialties_weight,
+                'workplace': workplace_weight,
+                'university': university_weight,
+                'field': field_weight,
+                'distance': distance_weight
+            }
+
+            show_score_details = input("Do you want to see the score breakdown? (yes/no): ").strip().lower() == "yes"
+            suggestions = network_manager.get_suggestions(user_id_to_suggest, weights=weights,
+                                                          show_score_details=show_score_details)
             OutputHandler.display_suggestions(user_id_to_suggest, suggestions)
 
         elif choice == "2":
@@ -248,8 +322,9 @@ def main():
                 connection_ids = input("Enter the new user's connection IDs (comma-separated): ").split(',')
                 workplace = input("Enter the new user's workplace: ")
                 field = input("Enter the new user's field: ")
-                university_location = input("Enter the new user's university location: ")
-                new_user = User(user_id, name, specialties,university_location, connection_ids, workplace, field)
+                university = input("Enter the new user's university: ")
+
+                new_user = User(user_id, name, specialties, university, connection_ids, workplace, field)
                 network_manager.network.add_user(new_user)
                 print(f"User {name} has been added successfully!")
             else:
@@ -264,8 +339,8 @@ def main():
                 print(f"Specialties: {', '.join(user.specialties)}")
                 print(f"Workplace: {user.workplace}")
                 print(f"Field: {user.field}")
-                print(f"University Location: {user.universityLocation}")
-                print(f"Connection IDs: {', '.join(user.connection_ids)}")
+                print(f"Connections: {', '.join(user.connection_ids)}")
+                print(f"University: {user.university}")
             else:
                 print("User not found!")
 
@@ -278,12 +353,12 @@ def main():
                 print(f"Specialties: {', '.join(user.specialties)}")
                 print(f"Workplace: {user.workplace}")
                 print(f"Field: {user.field}")
-                print(f"University Location: {user.universityLocation}")
+                print(f"University: {user.university}")
                 name = input(f"Enter new name (current: {user.name}): ")
                 specialties = input(f"Enter new specialties (current: {', '.join(user.specialties)}): ").split(',')
                 workplace = input(f"Enter new workplace (current: {user.workplace}): ")
                 field = input(f"Enter new field (current: {user.field}): ")
-                university_location = input(f"Enter new university location (current: {user.universityLocation}): ")
+                university_location = input(f"Enter new university (current: {user.university}): ")
 
                 if name:
                     user.name = name
@@ -295,8 +370,8 @@ def main():
                     user.field = field
                 if university_location:
                     user.universityLocation = university_location
-
                 print(f"User {user.name}'s information has been updated successfully!")
+
             else:
                 print("User not found!")
 
