@@ -41,3 +41,43 @@ class DataManager:
             data_list = list(self.data.values())
             json.dump(data_list, f, ensure_ascii=False, indent=4)
         print("Changes saved to file.")
+
+    # Define read_record function
+    def read_record(self, record_id):
+        if record_id in self.data:  # Exist
+            return self.data[record_id]
+        else:  # Not exist
+            print(f"Record with ID {record_id} not found.")
+            return None
+
+    # Define update_record function
+    def update_record(self, record_id, updated_record):
+        if record_id in self.data:
+            self.data[record_id] = updated_record
+            print(f"Record with ID {record_id} updated.")
+            self.save_data()
+        else:
+            print(f"Record with ID {record_id} not found.")
+
+    # Define delete_record function
+    def delete_record(self, record_id):
+        if record_id in self.data:
+            # Remove the record from data
+            del self.data[record_id]
+            print(f"Record with ID {record_id} deleted.")
+            # Remove key from B-Tree
+            self.b_tree.delete(record_id)
+            self.save_data()
+        else:
+            print(f"Record with ID {record_id} not found.")
+
+    # Define add_record function
+    def add_record(self, new_record):
+        key = int(new_record['id'])
+        if key in self.data:
+            print(f"Record with ID {key} already exists.")
+            return
+        self.data[key] = new_record
+        self.b_tree.insert(key, key)
+        print(f"Record with ID {key} added.")
+        self.save_data()
