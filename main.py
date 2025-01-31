@@ -18,9 +18,10 @@ def main():
         print("7. Add a connection between two users")
         print("8. Delete a connection between two users")
         print("9. Delete a user account")
-        print("10. Exit")
+        print("10. Give casual suggestions")
+        print("11. Exit")
 
-        choice = input("Enter your choice (1-10): ")
+        choice = input("Enter your choice (1-11): ")
 
         if choice == "1":
             # Option 1: Give suggestions
@@ -58,7 +59,6 @@ def main():
             specialties = input("Enter the new user's specialties (comma-separated): ").split(',')
             workplace = input("Enter the new user's workplace: ")
             field = input("Enter the new user's field: ")
-            university = input("Enter the new user's university: ")
 
             new_user_data = {
                 "id": user_id,
@@ -67,8 +67,7 @@ def main():
                 "specialties": specialties,
                 "connectionId": [],  # No connections at sign-up
                 "workplace": workplace,
-                "field": field,
-                "university": university
+                "field": field
             }
 
             network_manager.add_user(new_user_data)
@@ -84,7 +83,6 @@ def main():
                 print(f"Specialties: {', '.join(user.specialties)}")
                 print(f"Workplace: {user.workplace}")
                 print(f"Field: {user.field}")
-                print(f"University: {user.university}")
                 print(f"Connections: {', '.join(user.connection_ids)}")
             else:
                 print("User not found!")
@@ -100,7 +98,6 @@ def main():
                 print(f"Specialties: {', '.join(user.specialties)}")
                 print(f"Workplace: {user.workplace}")
                 print(f"Field: {user.field}")
-                prit(f"University: {user.university}")
 
                 updated_data = {}
                 name = input(f"Enter new name (or press Enter to keep current): ")
@@ -108,7 +105,7 @@ def main():
                 specialties = input(f"Enter new specialties (comma-separated, or press Enter to keep current): ")
                 workplace = input(f"Enter new workplace (or press Enter to keep current): ")
                 field = input(f"Enter new field (or press Enter to keep current): ")
-                univesity = input(f"Enter new university (or press Enter to keep current): ")
+
                 if name:
                     updated_data["name"] = name
                 if date_of_birth:
@@ -119,8 +116,6 @@ def main():
                     updated_data["workplace"] = workplace
                 if field:
                     updated_data["field"] = field
-                if university:
-                    updated_data["university"] = university
 
                 network_manager.update_user(user_id_to_update, updated_data)
             else:
@@ -207,10 +202,20 @@ def main():
                 print("User not found!")
 
         elif choice == "10":
+            # New option: Give casual suggestions
+            user_id_to_suggest = input("What's your ID? ")
+
+            suggestions = network_manager.get_casual_suggestions(user_id_to_suggest)
+            if suggestions:
+                OutputHandler.display_suggestions(user_id_to_suggest, suggestions)
+            else:
+                print("No suggestions available.")
+
+        elif choice == "11":
             # Option 10: Exit
             print("Exiting program.")
             break
-
+        
         else:
             print("Invalid choice. Please try again.")
 
