@@ -30,7 +30,7 @@ class DataManager:
 
         # Add every ID to B-Tree
         for record in data_list:
-            key = int(record['id'])
+            key = record['id']  # Use ID as string
             self.data[key] = record
             self.b_tree.insert(key, key)
         print("Data loaded and B-Tree index created.")
@@ -55,13 +55,16 @@ class DataManager:
             return None
 
     # Define update_record function
-    def update_record(self, record_id, updated_record):
+    def update_record(self, record_id, updated_fields):
         if record_id in self.data:
-            self.data[record_id] = updated_record
+            # Update existing record with new values, preserving other fields
+            self.data[record_id].update(updated_fields)
             print(f"Record with ID {record_id} updated.")
             self.save_data()
+            return True  # Indicate success
         else:
             print(f"Record with ID {record_id} not found.")
+            return False  # Indicate failure
 
     # Define delete_record function
     def delete_record(self, record_id):
@@ -72,32 +75,34 @@ class DataManager:
             # Remove key from B-Tree
             self.b_tree.delete(record_id)
             self.save_data()
+            return True  # Indicate success
         else:
             print(f"Record with ID {record_id} not found.")
+            return False  # Indicate failure
 
     # Define add_record function
     def add_record(self, new_record):
-        key = int(new_record['id'])
+        key = new_record['id']  # Use ID as string
         if key in self.data:
             print(f"Record with ID {key} already exists.")
-            return
+            return False  # Indicate failure
         self.data[key] = new_record
         self.b_tree.insert(key, key)
         print(f"Record with ID {key} added.")
         self.save_data()
+        return True  # Indicate success
 
-    # Rest of the methods remain unchanged...
-
+    # Define get_all_records function
+    def get_all_records(self):
+        return list(self.data.values())
 
     # Define sort_data function
     def sort_data(self, attribute, ascending=True):  # Based on attribute, order data
         valid_data = [record for record in self.data.values()]
-        # if attribute == 'id':
-        #     sorted_data = sorted(valid_data, key=lambda x: x['id'], reverse=not ascending)
         if attribute == 'name':
             sorted_data = sorted(valid_data, key=lambda x: x['name'], reverse=not ascending)
         elif attribute == 'dateOfBirth':
-            sorted_data = sorted(valid_data, key=lambda x: datetime.strptime(x['dateOfBirth'], '%Y/%m/%d'), reverse=not ascending)
+            sorted_data = sorted(valid_data, key=lambda x: datetime.strptime(x['dateOfBirth'], '%Y/%m/%d') if x.get('dateOfBirth') else datetime.max, reverse=not ascending)
         elif attribute == 'connections':
             sorted_data = sorted(valid_data, key=lambda x: len(x.get('connectionId', [])), reverse=not ascending)
         else:
